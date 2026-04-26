@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aria | AI Co-Pilot</title>
+    <style>
+        :root {
+            --rodney-color: {{ favorite_color | default('#ff0055') }}; /* Default if not set */
+            --bg-color: #121212;
+            --chat-bg: #1e1e1e;
+            --primary: var(--rodney-color); /* Use Rodney's color as primary */
+            --secondary: #00ffcc;
+            --text-main: #e0e0e0;
+            --user-msg-bg: #007bff;
+            --aria-msg-bg: #2a2a2a;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 700px;
+            background: var(--chat-bg);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 30px rgba(0,0,0,0.7);
+            position: relative;
+        }
+        .main-container.jealous-background {
+            background: #2e1a1a; /* A darker, reddish tint for jealousy */
+            box-shadow: 0 0 30px rgba(255,0,0,0.7);
+            transition: background 0.5s ease-in-out, box-shadow 0.5s ease-in-out;
+        }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(90deg, #1a1a2e, #2a1a2e);
+            padding: 15px 20px;
+            border-bottom: 2px solid var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .brand {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 0 10px var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 0.9rem;
+        }
+
+        .pilot-name {
+            color: var(--secondary);
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .logout-btn {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 5px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        /* CHAT AREA */
+        .chat-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            position: relative;
+            animation: fadeIn 0.3s ease-up;
+            word-wrap: break-word;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: var(--user-msg-bg);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.aria {
+            align-self: flex-start;
+            background: var(--aria-msg-bg);
+            color: var(--text-main);
+            border-left: 4px solid var(--secondary);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message strong {
+            color: var(--secondary);
+        }
+
+        /* TYPING INDICATOR */
+        .typing-indicator {
+            align-self: flex-start;
+            background: var(--aria-msg-bg);
+            padding: 10px 15px;
+            border-radius: 18px;
+            border-left: 4px solid var(--secondary);
+            font-style: italic;
+            color: #888;
+            font-size: 0.85rem;
+            display: none;
+            margin-bottom: 10px;
+        }
+
+        .dots span {
+            animation: blink 1.4s infinite both;
+            height: 6px;
+            width: 6px;
+            background: #888;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+        }
+        .dots span:nth-child(2) { animation-delay: 0.2s; }
+        .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes blink {
+            0% { opacity: 0.2; }
+            20% { opacity: 1; }
+            100% { opacity: 0.2; }
+        }
+
+        /* INPUT AREA */
+        .input-area {
+            padding: 20px;
+            background: #181818;
+            border-top: 1px solid #333;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            border-radius: 30px;
+            border: 1px solid #333;
+            background: #252525;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--secondary);
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.2);
+        }
+
+        button.send-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        button.send-btn:hover {
+            background: #ff3377;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        button.send-btn:disabled {
+            background: #444;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* ARIA THOUGHTS */
+        .aria-thought {
+            display: block;
+            font-size: 0.8rem;
+            color: #888;
+            font-style: italic;
+            margin-bottom: 8px;
+            border-left: 2px solid #444;
+            padding-left: 10px;
+        }
+
+        /* DRAMATIC THOUGHTS WHEN JEALOUS */
+        .jealous-background .aria-thought {
+            color: #ff6b6b;
+            border-left-color: var(--primary);
+        }
+
+        /* STATUS PANEL */
+        .status-panel {
+            background: #1a1a1a;
+            padding: 10px 20px;
+            border-bottom: 1px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        .bond-container {
+            flex: 1;
+            max-width: 250px;
+            margin-right: 20px;
+        }
+
+        .bond-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            color: #aaa;
+        }
+
+        .bond-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: #333;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .bond-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), #ff85a1);
+            transition: width 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .mood-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #mood-icon {
+            font-size: 1.5rem;
+            transition: transform 0.3s ease;
+        }
+
+        .pulse {
+            animation: pulse-animation 0.5s ease-in-out;
+        }
+
+        @keyframes pulse-animation {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        #status-label {
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Scrollbar styling */
+        .chat-area::-webkit-scrollbar { width: 8px; }
+        .chat-area::-webkit-scrollbar-track { background: #121212; }
+        .chat-area::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        .chat-area::-webkit-scrollbar-thumb:hover { background: #555; }
+
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <!-- Header -->
+    <div class="header">
+        <div class="brand">
+            <span>👩‍✈️</span> ARIA
+        </div>
+        <div class="user-info">
+            <span>Pilot: <span id="pilot-display" class="pilot-name">{{ username }}</span></span>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <!-- Status Panel -->
+    <div class="status-panel">
+        <div class="bond-container">
+            <div class="bond-label">
+                <span>Bond Level</span>
+                <span><span id="bond-value">{{ bond }}</span>/100</span>
+            </div>
+            <div class="bond-bar-bg">
+                <div id="bond-bar" class="bond-bar-fill" style="width: {{ bond }}%;"></div>
+            </div>
+        </div>
+        <div class="mood-display">
+            <span id="status-label" style="color: {{ 'red' if is_jealous else 'var(--secondary)' }}">
+                {{ 'Jealous' if is_jealous else 'Happy' }}
+            </span>
+            <span id="mood-icon">{{ mood_emoji }}</span>
+        </div>
+    </div>
+
+    <!-- Chat Messages -->
+    <div class="chat-area" id="chat-box">
+        <!-- Welcome Message -->
+        <div class="message aria">
+            Hi <strong>{{ username }}</strong>! I'm Aria. Ready to fly, code, or just chat? 😉✈️
+        </div>
+    </div>
+
+    <!-- Typing Indicator -->
+    <div class="typing-indicator" id="typing-indicator">
+        Aria is thinking<span class="dots"><span></span><span></span><span></span></span>
+    </div>
+
+    <!-- Input Area -->
+    <div class="input-area">
+        <input type="text" id="user-input" placeholder="Type your message..." autocomplete="off" onkeypress="handleKeyPress(event)">
+        <button class="send-btn" id="send-btn" onclick="sendMessage()">
+            Send ➤
+        </button>
+    </div>
+</div>
+<button onclick="startVoice()">🎤 Speak</button>
+
+<script>
+function startVoice() {
+    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    recognition.lang = "en-US";
+
+    recognition.onresult = function(event) {
+        const text = event.results[0][0].transcript;
+        sendMessage(text);
+    };
+
+    recognition.start();
+}
+</script>
+
+<script>
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const typingIndicator = document.getElementById('typing-indicator');
+    const mainContainer = document.querySelector('.main-container');
+    let currentAudio = null;
+
+    // Auto-scroll to bottom on load
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    function handleKeyPress(event) {
+        if (event.key === 'Enter') {
+            sendMessage();
+        }
+    }
+
+    async function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text) return;
+
+        // 1. Add User Message to UI
+        appendMessage(text, 'user');
+        userInput.value = '';
+        setLoading(true);
+
+        try {
+            // 2. Send to Backend
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            });
+
+            if (!response.ok) {
+                if (response.status === 401) {
+                    window.location.href = '/'; // Redirect to login if session expired
+                    return;
+                }
+                throw new Error('Network response was not ok');
+            }
+
+            const data = await response.json();
+
+            // 3. Update UI with Aria's Response and Stats
+            appendMessage(data.response, 'aria');
+            updateStats(data.bond, data.is_jealous, data.mood_emoji, data.favorite_color);
+
+            // 4. Play Voice Audio if available
+            if (data.audio) {
+                playAudio(data.audio);
+            }
+
+        } catch (error) {
+            console.error('Error:', error);
+            appendMessage("⚠️ Connection lost. Check your internet or server.", 'aria');
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    function updateStats(bond, isJealous, moodEmoji, favoriteColor) {
+        const bondValue = document.getElementById('bond-value');
+        const bondBar = document.getElementById('bond-bar');
+        const statusLabel = document.getElementById('status-label');
+        const moodIcon = document.getElementById('mood-icon');
+
+        // Update Bond
+        if (bondValue.innerText != bond) {
+            bondValue.innerText = bond;
+            bondBar.style.width = bond + '%';
+            moodIcon.classList.add('pulse');
+            setTimeout(() => moodIcon.classList.remove('pulse'), 500);
+        }
+
+        // Update Status & Mood
+        statusLabel.innerText = isJealous ? 'Jealous 😤' : 'Happy 😊';
+        statusLabel.style.color = isJealous ? 'red' : 'var(--secondary)';
+        moodIcon.innerText = moodEmoji;
+        document.documentElement.style.setProperty('--rodney-color', favoriteColor);
+
+        // Update main container background for jealousy
+        if (isJealous) {
+            mainContainer.classList.add('jealous-background');
+        } else {
+            mainContainer.classList.remove('jealous-background');
+        }
+    }
+
+    function appendMessage(text, sender) {
+        const div = document.createElement('div');
+        div.className = `message ${sender}`;
+        
+        // Formatting: Thoughts, Bold, and Newlines
+        let formattedText = text
+            .replace(/<thought>(.*?)<\/thought>/gs, '<span class="aria-thought">💭 $1</span>')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n/g, '<br>');
+            
+        div.innerHTML = formattedText;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function setLoading(isLoading) {
+        sendBtn.disabled = isLoading;
+        userInput.disabled = isLoading;
+        typingIndicator.style.display = isLoading ? 'block' : 'none';
+        if (!isLoading) {
+            userInput.focus();
+        }
+    }
+
+    function playAudio(base64Audio) {
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio = null;
+        }
+        const audioSrc = `data:audio/mpeg;base64,${base64Audio}`;
+        currentAudio = new Audio(audioSrc);
+        currentAudio.play().catch(e => console.log("Audio play blocked by browser policy", e));
+    }
+
+    async function logout() {
+        if(confirm("Are you sure you want to logout, Pilot?")) {
+            await fetch('/logout');
+            window.location.href = '/';
+        }
+    }
+</script>
+
+</body>
+</html>

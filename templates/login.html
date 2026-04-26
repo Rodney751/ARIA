@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Aria</title>
+    <style>
+        body { 
+            background: #0b0c15; 
+            color: #00ffcc; font-family: 'Courier New', monospace; 
+            display: flex; justify-content: center; 
+            align-items: center; 
+            height: 100vh; margin: 0; }
+
+        .login-box { 
+            background: #1a1a2e; 
+            padding: 40px; 
+            border: 2px solid #ff0055; 
+            border-radius: 15px; text-align: center; 
+            box-shadow: 0 0 20px #ff0055; }
+
+        h1 { 
+            color: #ff0055; 
+            text-shadow: 0 0 10px #ff0055; }
+
+        input { 
+            padding: 15px; 
+            width: 200px; border-radius: 25px;
+            border: 1px solid #00ffcc; 
+            background: #000; color: white; 
+            margin-bottom: 20px; outline: none; 
+            text-align: center; font-size: 1.1em; }
+
+        button { 
+            padding: 15px 30px; 
+            border-radius: 25px; 
+            border: none; 
+            background: #ff0055; 
+            color: white; 
+            font-weight: bold; 
+            cursor: pointer; 
+            font-size: 1.1em; 
+            transition: 0.3s; }
+
+        button:hover { 
+            background: #ff3377; 
+            transform: scale(1.05); 
+            box-shadow: 0 0 15px #ff0055; }
+            
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h1>✈️ ARIA ACCESS</h1>
+        <p>Identify yourself, Pilot.</p>
+        <input type="text" id="username" placeholder="Enter your name (e.g., Rodney)" onkeypress="if(event.key==='Enter') login()">
+        <br>
+        <button onclick="login()">ENTER COCKPIT</button>
+    </div>
+
+    <script>
+        async function login() {
+            const name = document.getElementById('username').value;
+            if (!name) return alert("Name required!");
+
+            const res = await fetch('/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username: name})
+            });
+            
+            if (res.ok) {
+                window.location.href = '/'; // Redirect to chat
+            } else {
+                alert("Access Denied");
+            }
+        }
+    </script>
+</body>
+</html>
